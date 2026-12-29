@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0d130f" />
+  <meta name="description" content="STARSHIP TROOPERS — 3D mecha versus action game for desktop, mobile, and gamepad." />
+  <title>STARSHIP TROOPERS — 3D Mecha Battle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;600;700;900&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Three.js fetched from CDN with automatic fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"
+    onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js';"></script>
+</head>
+<body>
+  <!-- Fullscreen 3D Viewport -->
+  <div id="game-canvas-wrap">
+    <canvas id="game-canvas"></canvas>
+    <div class="crt-vignette"></div>
+  </div>
+
+  <!-- Landscape Orientation Prompt for Portrait Mobile Screens -->
+  <div id="rotate-overlay" class="overlay-backdrop hidden">
+    <div class="rotate-card zeon-panel">
+      <div class="rotate-icon">📱↻</div>
+      <h2 data-i18n="rotateTitle">LANDSCAPE MODE RECOMMENDED</h2>
+      <p data-i18n="rotateDesc">Please rotate your device horizontally for the best 3D combat experience.</p>
+      <div class="rotate-actions">
+        <button id="btn-force-landscape" class="btn-zeon btn-crimson" data-i18n="enterLandscape">LOCK LANDSCAPE / FULLSCREEN</button>
+        <button id="btn-dismiss-rotate" class="btn-zeon btn-ghost" data-i18n="continueAnyway">CONTINUE ANYWAY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Persistent Top Command Bar (Menus) -->
+  <header id="top-bar">
+    <div class="top-left">
+      <div class="zeon-emblem-mini" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="28" height="28">
+          <polygon points="32,3 42,18 60,18 46,32 54,58 32,45 10,58 18,32 4,18 22,18" fill="none" stroke="#d4a843" stroke-width="3"/>
+          <polygon points="32,12 38,24 50,24 40,33 44,48 32,40 20,48 24,33 14,24 26,24" fill="#c82d2d" opacity="0.9"/>
+          <circle cx="32" cy="29" r="4.5" fill="#ff2a6d"/>
+        </svg>
+      </div>
+      <div class="brand-block">
+        <span class="brand-title">STARSHIP TROOPERS</span>
+        <span class="brand-sub" data-i18n="brandSub">ZEON TACTICAL MS COMBAT SYSTEM</span>
+      </div>
+      <div id="pilot-pill" class="pilot-pill">
+        <span id="pilot-rank-badge" class="rank-tag">PVT</span>
+        <span id="pilot-name-display">SIEG-01</span>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div id="gamepad-badge" class="status-pill gamepad-off" data-i18n-title="titleGamepad" title="Gamepad">
+        <span class="gp-dot"></span>
+        <span id="gamepad-label" data-i18n="gpNone">NO PAD</span>
+      </div>
+
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-btn" data-lang="ja">日本語</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="zh">中文</button>
+      </div>
+
+      <button id="btn-sound-toggle" class="icon-btn" data-i18n-title="titleSound" title="Sound ON/OFF">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-text" data-i18n="soundOn">ON</span>
+      </button>
+
+      <button id="btn-fullscreen" class="icon-btn" data-i18n-title="titleFullscreen" title="Fullscreen">⛶</button>
+      <button id="btn-open-options" class="icon-btn" data-i18n="menuOptions">⚙ OPTIONS</button>
+    </div>
+  </header>
+
+  <!-- SCREEN 1: TITLE SCREEN -->
+  <section id="screen-title" class="screen active">
+    <div class="title-layout">
+      <div class="title-left">
+        <div class="zeon-crest-hero">
+          <svg viewBox="0 0 120 120" width="66" height="66">
+            <defs>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f5d57a"/>
+                <stop offset="100%" stop-color="#a87c24"/>
+              </linearGradient>
+            </defs>
+            <polygon points="60,4 74,30 112,24 84,56 102,112 60,86 18,112 36,56 8,24 46,30" fill="#18221b" stroke="url(#goldGrad)" stroke-width="3.5"/>
+            <polygon points="60,18 70,40 94,38 75,58 84,92 60,76 36,92 45,58 26,38 50,40" fill="#b72626"/>
+            <circle cx="60" cy="54" r="9" fill="#ff2a6d"/>
+            <circle cx="60" cy="54" r="4" fill="#ffffff"/>
+          </svg>
+          <div class="hero-titles">
+            <div class="hero-kicker" data-i18n="heroKicker">PRINCIPALITY MOBILE ASSAULT FORCE</div>
+            <h1 class="hero-main-title">STARSHIP TROOPERS</h1>
+            <div class="hero-subtitle" data-i18n="heroSubtitle">3D TEAM VERSUS MOBILE SUIT ACTION</div>
+          </div>
+        </div>
+
+        <div class="mode-grid">
+          <button class="mode-card zeon-panel" data-mode="team2v2">
+            <div class="mode-badge" data-i18n="badgeCost1000">COST 1000</div>
+            <div class="mode-name" data-i18n="mode2v2">2v2 TEAM COST BATTLE</div>
+            <div class="mode-desc" data-i18n="mode2v2Desc">Classic VS DX squad combat with wingman AI &amp; team cost gauge.</div>
+          </button>
+
+          <button class="mode-card zeon-panel" data-mode="duel1v1">
+            <div class="mode-badge crimson" data-i18n="badgeAceDuel">ACE DUEL</div>
+            <div class="mode-name" data-i18n="mode1v1">1v1 ACE DUEL</div>
+            <div class="mode-desc" data-i18n="mode1v1Desc">High-stakes one-on-one tactical duel against an enemy ace.</div>
+          </button>
+
+          <button class="mode-card zeon-panel" data-mode="survival">
+            <div class="mode-badge gold" data-i18n="badgeEndless">ENDLESS</div>
+            <div class="mode-name" data-i18n="modeSurvival">SURVIVAL OPERATION</div>
+            <div class="mode-desc" data-i18n="modeSurvivalDesc">Defeat escalating waves of mobile suits and set a record.</div>
+          </button>
+
+          <button class="mode-card zeon-panel" data-mode="training">
+            <div class="mode-badge emerald" data-i18n="badgeFree">FREE</div>
+            <div class="mode-name" data-i18n="modeTraining">FREE TRAINING</div>
+            <div class="mode-desc" data-i18n="modeTrainingDesc">Practice boost steps, combos, weapons &amp; gamepad setups.</div>
+          </button>
+        </div>
+
+        <div class="title-footer-actions">
+          <button id="btn-title-record" class="btn-zeon btn-outline" data-i18n="pilotRecord">PILOT RECORD</button>
+          <button id="btn-title-controls" class="btn-zeon btn-outline" data-i18n="controlsGuide">CONTROLS / GAMEPAD</button>
+        </div>
+      </div>
+
+      <div class="title-right-spacer">
+        <div class="showcase-tag zeon-panel">
+          <div class="mono-eye-dot"></div>
+          <div>
+            <div id="title-showcase-code" class="showcase-code">MS-06S</div>
+            <div id="title-showcase-name" class="showcase-name">CRIMSON COMET</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: HANGAR (UNIT & STAGE SELECT) -->
+  <section id="screen-hangar" class="screen">
+    <div class="hangar-layout">
+      <!-- Left: Unit Selector -->
+      <div class="hangar-col hangar-units zeon-panel">
+        <div class="panel-header">
+          <h2 id="hangar-mode-label">2v2 TEAM COST BATTLE</h2>
+          <div class="slot-tabs" id="hangar-slot-tabs">
+            <button class="slot-tab active" data-slot="player" data-i18n="slotPlayer">PLAYER</button>
+            <button class="slot-tab" data-slot="ally" data-i18n="slotAlly">ALLY</button>
+            <button class="slot-tab" data-slot="enemy" data-i18n="slotEnemy">ENEMY</button>
+          </div>
+        </div>
+        <div id="unit-grid" class="unit-grid"></div>
+      </div>
+
+      <!-- Center: Live 3D Unit Info & Controls -->
+      <div class="hangar-col hangar-center">
+        <div class="unit-header-float zeon-panel">
+          <div class="unit-title-row">
+            <div>
+              <span id="sel-unit-code" class="unit-code-badge">MS-06F</span>
+              <span id="sel-unit-role" class="unit-role-badge">ALL-ROUNDER</span>
+            </div>
+            <div class="unit-cost-pill">
+              <span data-i18n="costLabel">COST</span>
+              <strong id="sel-unit-cost">200</strong>
+            </div>
+          </div>
+          <h3 id="sel-unit-name" class="sel-unit-name">ZAKU VANGUARD</h3>
+          <p id="sel-unit-desc" class="sel-unit-desc"></p>
+        </div>
+
+        <div class="hangar-drag-hint" data-i18n="dragRotate">◄ DRAG TO INSPECT MS ►</div>
+
+        <div class="unit-specs-float zeon-panel">
+          <div class="spec-bars">
+            <div class="spec-row"><span data-i18n="statHp">ARMOR</span><div class="bar-track"><div id="bar-hp" class="bar-fill hp"></div></div><strong id="val-hp">520</strong></div>
+            <div class="spec-row"><span data-i18n="statSpeed">MOBILITY</span><div class="bar-track"><div id="bar-speed" class="bar-fill spd"></div></div><strong id="val-speed">75</strong></div>
+            <div class="spec-row"><span data-i18n="statFire">FIREPOWER</span><div class="bar-track"><div id="bar-fire" class="bar-fill fire"></div></div><strong id="val-fire">72</strong></div>
+            <div class="spec-row"><span data-i18n="statMelee">MELEE</span><div class="bar-track"><div id="bar-melee" class="bar-fill melee"></div></div><strong id="val-melee">70</strong></div>
+          </div>
+          <div class="weapon-chips">
+            <div class="w-chip"><span class="w-tag" data-i18n="wMain">MAIN</span><span id="w-main-name">-</span></div>
+            <div class="w-chip"><span class="w-tag sub" data-i18n="wSub">SUB</span><span id="w-sub-name">-</span></div>
+            <div class="w-chip"><span class="w-tag melee" data-i18n="wMelee">MELEE</span><span id="w-melee-name">-</span></div>
+            <div class="w-chip"><span class="w-tag sp" data-i18n="wSpec">SPECIAL</span><span id="w-spec-name">-</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Stage Select, Difficulty & Launch -->
+      <div class="hangar-col hangar-stages zeon-panel">
+        <div class="panel-header">
+          <h2 data-i18n="selectStage">OPERATIONAL THEATER</h2>
+          <span id="stage-count-tag" class="mini-tag">8 STAGES</span>
+        </div>
+        <div id="stage-list" class="stage-list"></div>
+
+        <div class="sortie-settings">
+          <div class="diff-row">
+            <span data-i18n="difficulty">DIFFICULTY</span>
+            <div class="diff-btns">
+              <button class="diff-btn" data-diff="easy" data-i18n="diffEasy">ROOKIE</button>
+              <button class="diff-btn active" data-diff="normal" data-i18n="diffNormal">VETERAN</button>
+              <button class="diff-btn" data-diff="hard" data-i18n="diffHard">NEWTYPE</button>
+            </div>
+          </div>
+
+          <div class="squad-summary" id="squad-summary"></div>
+
+          <div class="hangar-actions">
+            <button id="btn-hangar-back" class="btn-zeon btn-ghost" data-i18n="back">BACK</button>
+            <button id="btn-hangar-random" class="btn-zeon btn-outline" data-i18n="randomBtn">RANDOM</button>
+            <button id="btn-sortie" class="btn-zeon btn-crimson btn-sortie" data-i18n="sortie">SORTIE!</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: BATTLE HUD -->
+  <section id="screen-battle" class="screen">
+    <!-- Top Battle Cost & Timer Strip -->
+    <div class="hud-top">
+      <div class="cost-panel ally-cost">
+        <div class="cost-head">
+          <span class="team-tag ally" data-i18n="teamAlly">ALLY</span>
+          <span data-i18n="allyForce">ZEON VANGUARD</span>
+          <strong id="hud-ally-cost">1000</strong>
+        </div>
+        <div class="cost-bar-track"><div id="hud-ally-cost-fill" class="cost-bar-fill ally"></div></div>
+        <div id="hud-ally-wingman" class="wingman-strip hidden">
+          <span id="hud-wingman-name">MS-06F</span>
+          <div class="mini-hp-track"><div id="hud-wingman-hp" class="mini-hp-fill"></div></div>
+          <span id="hud-ally-cmd" class="cmd-badge">FOCUS</span>
+        </div>
+      </div>
+
+      <div class="timer-box zeon-panel">
+        <div id="hud-mode-badge" class="hud-mode-mini">2v2</div>
+        <div id="hud-timer" class="hud-timer">03:00</div>
+        <div id="hud-wave" class="hud-wave hidden">WAVE 1</div>
+      </div>
+
+      <div class="cost-panel enemy-cost">
+        <div class="cost-head">
+          <strong id="hud-enemy-cost">1000</strong>
+          <span class="team-tag enemy" data-i18n="teamEnemy">ENEMY</span>
+          <span data-i18n="enemyForce">HOSTILE FORCE</span>
+        </div>
+        <div class="cost-bar-track"><div id="hud-enemy-cost-fill" class="cost-bar-fill enemy"></div></div>
+        <div id="hud-enemy-list" class="enemy-mini-list"></div>
+      </div>
+
+      <div class="hud-quick-controls">
+        <button id="hud-btn-sound" class="hud-mini-btn" data-i18n-title="titleSound" title="Sound ON/OFF">🔊</button>
+        <button id="hud-btn-pause" class="hud-mini-btn" data-i18n-title="titlePause" title="Pause">❚❚</button>
+      </div>
+    </div>
+
+    <!-- Screen Edge Hit Flash, Floating Damage, Off-screen Threat Arrows & Kill Feed -->
+    <div id="damage-flash" class="damage-flash"></div>
+    <div id="damage-popups" class="damage-popups"></div>
+    <div id="offscreen-arrows" class="offscreen-arrows"></div>
+    <div id="kill-feed" class="kill-feed"></div>
+
+    <!-- Free Training Live Controls -->
+    <div id="training-bar" class="training-bar zeon-panel hidden">
+      <button id="btn-train-ai" class="train-btn" data-i18n="trainAiSpar">AI: SPARRING</button>
+      <button id="btn-train-inf" class="train-btn" data-i18n="trainInfOff">∞ BOOST: OFF</button>
+      <button id="btn-train-reset" class="train-btn" data-i18n="trainReset">RESET</button>
+    </div>
+
+    <!-- Center Dynamic Lock-On Reticle & Alerts -->
+    <div id="lock-reticle" class="lock-reticle green hidden">
+      <div class="reticle-ring"></div>
+      <div class="reticle-cross"></div>
+      <div class="reticle-meta">
+        <div id="reticle-team" class="reticle-team" data-i18n="teamEnemy">ENEMY</div>
+        <div id="reticle-name" class="reticle-name">TARGET</div>
+        <div class="reticle-hp-wrap"><div id="reticle-hp" class="reticle-hp"></div></div>
+        <div id="reticle-dist" class="reticle-dist">45m</div>
+      </div>
+    </div>
+
+    <div id="warning-banner" class="warning-banner hidden" data-i18n="incomingAlert">▲ WARNING: INCOMING FIRE ▲</div>
+    <div id="awaken-banner" class="awaken-banner hidden" data-i18n="zeonSpiritActive">ZEON SPIRIT OVERDRIVE!</div>
+    <div id="center-banner" class="center-banner hidden">READY</div>
+
+    <!-- Tactical Radio Box -->
+    <div id="radio-box" class="radio-box zeon-panel hidden">
+      <div class="radio-eye"></div>
+      <div class="radio-content">
+        <div id="radio-speaker" class="radio-speaker">COMMAND</div>
+        <div id="radio-msg" class="radio-msg">Target locked!</div>
+      </div>
+    </div>
+
+    <!-- Bottom HUD Row -->
+    <div class="hud-bottom">
+      <!-- Bottom Left: Radar -->
+      <div class="hud-radar-wrap">
+        <canvas id="radar-canvas" width="136" height="136"></canvas>
+        <div id="hud-gravity-tag" class="gravity-tag">1.0G</div>
+        <div class="radar-team-legend" aria-label="Team identification">
+          <span class="legend-player" data-i18n="teamYou">YOU</span>
+          <span class="legend-ally" data-i18n="teamAlly">ALLY</span>
+          <span class="legend-enemy" data-i18n="teamEnemy">ENEMY</span>
+        </div>
+      </div>
+
+      <!-- Bottom Center: Armor, Boost, Awakening -->
+      <div class="hud-center-gauges">
+        <div class="hud-status-tags">
+          <span id="hud-player-unit" class="player-unit-tag">MS-06F</span>
+          <span id="hud-guard-tag" class="state-tag hidden" data-i18n="guarding">SHIELD GUARD</span>
+          <span id="hud-overheat-tag" class="state-tag overheat hidden" data-i18n="overheatTag">OVERHEAT</span>
+          <span id="hud-combo-tag" class="state-tag combo hidden">3 HIT!</span>
+        </div>
+
+        <div class="hp-box">
+          <div class="hp-labels">
+            <span data-i18n="armorLabel">ARMOR</span>
+            <strong id="hud-hp-text">520 / 520</strong>
+          </div>
+          <div class="hp-bar-track"><div id="hud-hp-fill" class="hp-bar-fill"></div></div>
+        </div>
+
+        <div class="boost-row">
+          <div class="boost-box">
+            <div class="gauge-label"><span data-i18n="boostLabel">BOOST</span><span id="hud-boost-pct">100%</span></div>
+            <div class="boost-bar-track"><div id="hud-boost-fill" class="boost-bar-fill"></div></div>
+          </div>
+          <div class="awaken-box">
+            <div class="gauge-label"><span data-i18n="spiritLabel">ZEON SPIRIT</span><span id="hud-awaken-pct">0%</span></div>
+            <div class="awaken-bar-track"><div id="hud-awaken-fill" class="awaken-bar-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Weapons Status -->
+      <div class="hud-weapons zeon-panel">
+        <div class="weapon-slot" id="slot-main">
+          <div class="ws-top"><span class="ws-key">LMB / X</span><span id="hud-w-main-name" class="ws-name">MACHINE GUN</span></div>
+          <div class="ws-bar-row"><div class="ws-track"><div id="hud-ammo-main-bar" class="ws-fill"></div></div><strong id="hud-ammo-main">30</strong></div>
+        </div>
+        <div class="weapon-slot" id="slot-sub">
+          <div class="ws-top"><span class="ws-key">RMB / RB</span><span id="hud-w-sub-name" class="ws-name">BAZOOKA</span></div>
+          <div class="ws-bar-row"><div class="ws-track"><div id="hud-ammo-sub-bar" class="ws-fill sub"></div></div><strong id="hud-ammo-sub">4</strong></div>
+        </div>
+        <div class="weapon-slot" id="slot-spec">
+          <div class="ws-top"><span class="ws-key">E / LB</span><span id="hud-w-spec-name" class="ws-name">SPECIAL</span></div>
+          <div class="ws-bar-row"><div class="ws-track"><div id="hud-ammo-spec-bar" class="ws-fill sp"></div></div><strong id="hud-ammo-spec">RDY</strong></div>
+        </div>
+        <div class="hud-pc-hint" id="hud-pc-hint" data-i18n="hudPcHint">WASD: Move | Space: Boost | LMB/J: Shoot | RMB/U: Sub | F/K: Melee | E/L: Special | Q: Lock | R: Spirit</div>
+      </div>
+    </div>
+
+    <!-- Mobile Landscape Touch Controls Layer -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="touch-stick-zone" class="touch-stick-zone">
+        <div id="touch-stick-base" class="touch-stick-base">
+          <div id="touch-stick-knob" class="touch-stick-knob"></div>
+        </div>
+      </div>
+
+      <div class="touch-action-pad">
+        <button class="t-btn t-lock" data-act="lock" data-i18n="btnLock">LOCK</button>
+        <button class="t-btn t-ally" data-act="allyCmd" data-i18n="btnCmd">CMD</button>
+        <button class="t-btn t-awaken" data-act="awaken" data-i18n="btnSpirit">SPIRIT</button>
+        <button class="t-btn t-sub" data-act="sub" data-i18n="btnSub">SUB</button>
+        <button class="t-btn t-spec" data-act="special" data-i18n="btnSpec">SPEC</button>
+        <button class="t-btn t-guard" data-act="guard" data-i18n="btnGuard">GUARD</button>
+        <button class="t-btn t-melee" data-act="melee" data-i18n="btnMelee">MELEE</button>
+        <button class="t-btn t-shoot" data-act="shoot" data-i18n="btnShoot">SHOOT</button>
+        <button class="t-btn t-boost" data-act="boost" data-i18n="btnBoost">BOOST</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL: PAUSE -->
+  <div id="modal-pause" class="overlay-backdrop hidden">
+    <div class="modal-card zeon-panel narrow">
+      <h2 data-i18n="pauseTitle">OPERATION PAUSED</h2>
+      <div class="pause-menu-btns">
+        <button id="btn-pause-resume" class="btn-zeon btn-crimson" data-i18n="resume">RESUME BATTLE</button>
+        <button id="btn-pause-sound" class="btn-zeon btn-outline" data-i18n="toggleSound">SOUND: ON</button>
+        <button id="btn-pause-controls" class="btn-zeon btn-outline" data-i18n="controlsGuide">CONTROLS / GAMEPAD</button>
+        <button id="btn-pause-restart" class="btn-zeon btn-outline" data-i18n="restartSortie">RESTART SORTIE</button>
+        <button id="btn-pause-hangar" class="btn-zeon btn-ghost" data-i18n="returnHangar">RETURN TO HANGAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BATTLE RESULTS -->
+  <div id="screen-result" class="overlay-backdrop hidden">
+    <div class="modal-card zeon-panel result-card">
+      <div id="result-banner" class="result-banner victory">MISSION ACCOMPLISHED</div>
+      <div id="result-subtitle" class="result-subtitle">ENEMY TEAM COST DEPLETED</div>
+
+      <div class="result-stats-grid">
+        <div class="r-stat"><span data-i18n="resKills">MS DESTROYED</span><strong id="res-kills">0</strong></div>
+        <div class="r-stat"><span data-i18n="resDeaths">LOSSES</span><strong id="res-deaths">0</strong></div>
+        <div class="r-stat"><span data-i18n="resDamage">DAMAGE DEALT</span><strong id="res-damage">0</strong></div>
+        <div class="r-stat"><span data-i18n="resScore">BATTLE SCORE</span><strong id="res-score">0</strong></div>
+      </div>
+
+      <div class="rank-progress-box">
+        <div class="rp-top">
+          <span id="res-rank-name">RANK: SERGEANT</span>
+          <strong id="res-cp-gain">+250 CP</strong>
+        </div>
+        <div class="rp-track"><div id="res-rank-bar" class="rp-fill"></div></div>
+        <div id="res-rank-up" class="rank-up-flash hidden" data-i18n="rankUp">★ PROMOTION ACHIEVED! ★</div>
+      </div>
+
+      <div id="res-new-medals" class="res-new-medals hidden"></div>
+
+      <div class="result-actions">
+        <button id="btn-result-rematch" class="btn-zeon btn-crimson" data-i18n="rematch">REMATCH</button>
+        <button id="btn-result-hangar" class="btn-zeon btn-outline" data-i18n="returnHangar">HANGAR</button>
+        <button id="btn-result-title" class="btn-zeon btn-ghost" data-i18n="returnTitle">TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: OPTIONS / CONTROLS / PILOT RECORD -->
+  <div id="modal-options" class="overlay-backdrop hidden">
+    <div class="modal-card zeon-panel wide">
+      <div class="modal-top-bar">
+        <div class="modal-tabs">
+          <button class="m-tab active" data-tab="settings" data-i18n="tabSettings">SETTINGS</button>
+          <button class="m-tab" data-tab="controls" data-i18n="tabControls">CONTROLS &amp; GAMEPAD</button>
+          <button class="m-tab" data-tab="record" data-i18n="tabRecord">PILOT RECORD &amp; SAVE</button>
+        </div>
+        <button id="btn-close-options" class="close-x">✕</button>
+      </div>
+
+      <!-- TAB 1: SETTINGS -->
+      <div class="tab-pane active" id="pane-settings">
+        <div class="settings-grid">
+          <div class="setting-item">
+            <label data-i18n="optLanguage">LANGUAGE / 言語 / 语言</label>
+            <div class="seg-btns">
+              <button class="seg-btn opt-lang" data-lang="ja">日本語</button>
+              <button class="seg-btn opt-lang" data-lang="en">English</button>
+              <button class="seg-btn opt-lang" data-lang="zh">中文</button>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <label data-i18n="optSound">MASTER SOUND</label>
+            <div class="seg-btns">
+              <button class="seg-btn" id="opt-sound-on" data-i18n="soundOn">ON</button>
+              <button class="seg-btn" id="opt-sound-off" data-i18n="soundOff">OFF</button>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <label><span data-i18n="optBgmVol">BGM VOLUME</span> <span id="val-bgm-vol">60%</span></label>
+            <input type="range" id="rng-bgm" min="0" max="100" value="60" />
+          </div>
+
+          <div class="setting-item">
+            <label><span data-i18n="optSfxVol">SFX VOLUME</span> <span id="val-sfx-vol">80%</span></label>
+            <input type="range" id="rng-sfx" min="0" max="100" value="80" />
+          </div>
+
+          <div class="setting-item">
+            <label data-i18n="optQuality">3D GRAPHICS QUALITY</label>
+            <div class="seg-btns">
+              <button class="seg-btn opt-qual" data-qual="low" data-i18n="qualLow">LOW</button>
+              <button class="seg-btn opt-qual" data-qual="medium" data-i18n="qualMed">MED</button>
+              <button class="seg-btn opt-qual" data-qual="high" data-i18n="qualHigh">HIGH</button>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <label data-i18n="optTouch">TOUCH CONTROLS OVERLAY</label>
+            <div class="seg-btns">
+              <button class="seg-btn opt-touch" data-touch="auto" data-i18n="touchAuto">AUTO</button>
+              <button class="seg-btn opt-touch" data-touch="on" data-i18n="touchOn">ALWAYS ON</button>
+              <button class="seg-btn opt-touch" data-touch="off" data-i18n="touchOff">OFF</button>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <label data-i18n="optGpLayout">GAMEPAD PRESET</label>
+            <div class="seg-btns">
+              <button class="seg-btn opt-gplayout" data-gplayout="vs" data-i18n="gpPresetVs">GUNDAM VS</button>
+              <button class="seg-btn opt-gplayout" data-gplayout="shooter" data-i18n="gpPresetShooter">ACTION / SHOOTER</button>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <label><span data-i18n="optCamSens">CAMERA SPEED</span> <span id="val-cam-sens">1.0x</span></label>
+            <input type="range" id="rng-cam-sens" min="50" max="200" value="100" />
+          </div>
+
+          <div class="setting-item">
+            <label data-i18n="optGpRumble">GAMEPAD VIBRATION</label>
+            <div class="seg-btns">
+              <button class="seg-btn" id="opt-rumble-on" data-i18n="soundOn">ON</button>
+              <button class="seg-btn" id="opt-rumble-off" data-i18n="soundOff">OFF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CONTROLS & GAMEPAD -->
+      <div class="tab-pane" id="pane-controls">
+        <div class="controls-columns">
+          <div class="ctrl-box">
+            <h3 data-i18n="ctrlPcTitle">PC KEYBOARD &amp; MOUSE</h3>
+            <ul class="ctrl-list" id="ctrl-list-pc"></ul>
+          </div>
+          <div class="ctrl-box">
+            <h3 data-i18n="ctrlGpTitle">GAMEPAD (XBOX / PS / SWITCH / BT)</h3>
+            <div id="gp-live-status" class="gp-live-box">No Gamepad Connected — Press any button on your controller.</div>
+            <ul class="ctrl-list" id="ctrl-list-gp"></ul>
+          </div>
+          <div class="ctrl-box">
+            <h3 data-i18n="ctrlTouchTitle">MOBILE LANDSCAPE TOUCH</h3>
+            <ul class="ctrl-list" id="ctrl-list-touch"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PILOT RECORD & SAVE -->
+      <div class="tab-pane" id="pane-record">
+        <div class="record-top">
+          <div class="callsign-editor">
+            <label data-i18n="callsignLabel">PILOT CALLSIGN</label>
+            <div class="callsign-row">
+              <input type="text" id="input-callsign" maxlength="14" value="SIEG-01" />
+              <button id="btn-save-callsign" class="btn-zeon btn-outline" data-i18n="saveBtn">SAVE</button>
+            </div>
+          </div>
+          <div class="rank-summary-card">
+            <div id="rec-rank-title" class="rec-rank-title">PRIVATE</div>
+            <div id="rec-cp-total" class="rec-cp-total">0 CP</div>
+          </div>
+        </div>
+
+        <div class="record-stats-grid" id="record-stats-grid"></div>
+
+        <div class="medals-section">
+          <h3 class="medals-heading" data-i18n="medalsTitle">ZEON MILITARY MEDALS</h3>
+          <div id="medals-grid" class="medals-grid"></div>
+        </div>
+
+        <div class="save-tools">
+          <div class="save-note" data-i18n="localSaveNote">All pilot records, unlocks &amp; settings are saved automatically to your browser's localStorage.</div>
+          <div class="save-btns">
+            <button id="btn-export-save" class="btn-zeon btn-outline" data-i18n="exportSave">EXPORT SAVE</button>
+            <button id="btn-import-save" class="btn-zeon btn-outline" data-i18n="importSave">IMPORT SAVE</button>
+            <button id="btn-reset-save" class="btn-zeon btn-crimson" data-i18n="resetSave">RESET DATA</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast & Medal Commendation Notifications -->
+  <div id="toast" class="toast hidden"></div>
+  <div id="medal-toast" class="medal-toast zeon-panel hidden">
+    <div id="medal-toast-icon" class="mt-icon">🎖️</div>
+    <div>
+      <div class="mt-kicker" data-i18n="medalUnlocked">MEDAL AWARDED!</div>
+      <div id="medal-toast-name" class="mt-name">FIRST VICTORY</div>
+    </div>
+  </div>
+
+  <!-- Game Scripts (Classic global loading so it works on both HTTP & file://) -->
+  <script src="js/i18n.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/units.js"></script>
+  <script src="js/stages.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
